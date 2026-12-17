@@ -1,0 +1,154 @@
+# Roborock Vacuum (Local) — SmartThings Edge driver
+
+A SmartThings Edge driver for Roborock robot vacuums, talking to the machine
+**over the local network** with Roborock's own protocol on TCP 58867. The
+Roborock cloud is used once, to read the device's local key, and never again.
+
+Written against a **Roborock Qrevo MaxV** (`roborock.vacuum.a87`, firmware
+02.34.04). Any Roborock whose account data reports `pv: "1.0"` speaks the same
+protocol; see *Check your own device* below.
+
+## What it gives you
+
+| Capability | What it does |
+|---|---|
+| `robotCleanerOperatingState` | Cleaning, paused, charging, heading for the dock — and **Start**, **Pause**, **Return to dock** |
+| `battery` | Charge level |
+| `filterState` | Filter life left, and a reset for when you change it |
+| `roborockMainBrush` / `roborockSideBrush` / `roborockSensorLife` | Life left on each, with its own reset |
+| `refresh` | Read the vacuum now |
+
+The first three are **standard SmartThings capabilities**. The three
+consumables are custom, because nothing standard covers a side brush.
+
+## What it does not give you
+
+**No map, and no room-by-room cleaning.** The protocol carries both, but the
+map arrives as a separate gzipped frame type that has to be decrypted with a
+nonce from the *cloud* account, so a local-only driver cannot draw it. Room
+cleaning needs room ids that come with the map.
+
+**No fan speed or mop mode.** The device reports and accepts both
+(`get_custom_mode` returned `106` here). They are left out only because
+SmartThings' standard cleaning-mode enum — `auto`, `part`, `repeat`, `manual`,
+`stop`, `map` — does not describe them, so they would need custom capabilities
+of their own.
+
+**No dustbin-full signal.** It is not in the status the vacuum reports.
+
+## The protocol
+
+Enough to re-derive this driver from scratch, because the published
+descriptions of it disagree with each other.
+
+### Frames, on TCP 58867
+
+| Offset | Field | Width | Encoding |
+|---|---|---|---|
+| 0 | length | 4 | how many bytes follow |
+| 4 | version | 3 | ASCII `1.0` |
+| 7 | sequence | 4 | uint32 big-endian |
+| 11 | random | 4 | uint32 big-endian |
+| 15 | timestamp | 4 | uint32 big-endian |
+| 19 | protocol | 2 | uint16 big-endian |
+| 21 | payload length | 2 | uint16 big-endian — **absent when there is no payload** |
+| 23 | payload | n | AES-128-ECB, PKCS#7 |
+| 23+n | CRC-32 | 4 | over offsets 4 to 22+n, i.e. everything but the length and the CRC |
+
+An empty frame is 21 bytes after the length, not 23: the length field is left
+out rather than written as zero. Writing a zero there shifts every later byte
+and the vacuum ignores the frame.
+
+### The key
+
+```
+key = MD5( shuffled_timestamp + local_key + "TXdfu$jyZ#TZHsg4" )
+```
+
+where `shuffled_timestamp` is the timestamp as eight lowercase hex digits with
+its characters reordered by the fixed permutation `5 6 3 7 1 2 0 4`
+(zero-based). The key therefore changes with every frame, and a reply can only
+be read with the timestamp it was sent with.
+
+### The conversation
+
+1. Connect.
+2. Send **protocol 0** (hello) with no payload. The vacuum answers protocol 1.
+3. Send **protocol 4** with the command. The vacuum answers protocol 5 — an
+   empty acknowledgement — and then sends the real answer in a protocol 4
+   frame of its own.
+
+**Protocol 4, not 101.** 101 is the same RPC over the cloud's MQTT connection,
+and it carries an extra `security` object built from cloud credentials. Sent
+locally, a 101 frame produces no reply and no error: the vacuum simply ignores
+it. This is the single most expensive thing to get wrong here.
+
+### Payloads
+
+The command is JSON inside JSON:
+
+```json
+{"dps":{"101":"{\"id\":12345,\"method\":\"get_status\",\"params\":[]}"},"t":1700000000}
+```
+
+The reply has the same shape under key `102`. **Match replies on the inner
+`id`, not on the frame's sequence number** — the vacuum answers with a
+sequence of its own and pushes unrelated status frames in between.
+
+## Tests
+
+`tests/frames_test.py` runs `src/roborock.lua` in a real Lua interpreter and
+compares the frames it builds against ones built by `python-roborock`, byte for
+byte: empty payloads, one block, many blocks, exactly on a block boundary, the
+parser round trip, two frames and a partial one in a single read, the timestamp
+shuffle and the CRC check value.
+
+```sh
+python -m pip install lupa pycryptodome python-roborock
+python tests/frames_test.py
+```
+
+This catches the framing mistakes that are otherwise invisible — a driver that
+builds a frame one byte wrong gets silence from the vacuum, not an error.
+
+## Setting it up
+
+### 1. Get the local key
+
+It is not shown anywhere in the Roborock app; it has to be read from the
+account.
+
+```python
+from roborock.web_api import RoborockApiClient
+client = RoborockApiClient("you@example.com")
+await client.request_code_v4()          # a code arrives by email
+user = await client.code_login_v4(code) # no password needed
+home = await client.get_home_data_v3(user)
+# each device has .name, .duid, .local_key and .pv
+```
+
+Use the **v4** calls. The older `request_code` / `code_login` do not send the
+current user-agreement version with the request, and an account whose terms
+have been updated since is rejected with code 3006 — reported as
+*"User agreement must be accepted again - or you are attempting to use the Mi
+Home app account"*, which sends you looking in the wrong place entirely.
+
+The local key is 16 characters. **It changes if the vacuum is reset or
+re-paired.**
+
+### 2. Check your own device
+
+`pv` must be `1.0`. `A01` is the washer/dryer family and `B01` is the newer
+vacuum protocol; both encrypt differently and this driver will not talk to
+them.
+
+### 3. Add it
+
+The vacuum is not discoverable — nothing it broadcasts carries the local key —
+so *Scan for nearby devices* creates one device, and its IP address and local
+key are typed into the device's settings afterwards. Give the vacuum a DHCP
+reservation first; the driver finds it by address.
+
+## Licence
+
+MIT.

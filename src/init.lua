@@ -1,0 +1,352 @@
+local Driver = require "st.driver"
+local capabilities = require "st.capabilities"
+local log = require "log"
+
+local discovery = require "discovery"
+local roborock = require "roborock"
+
+local main_brush = capabilities["valleyresearch51028.roborockMainBrush"]
+local side_brush = capabilities["valleyresearch51028.roborockSideBrush"]
+local sensor_life = capabilities["valleyresearch51028.roborockSensorLife"]
+
+-- Bump both of these together whenever profiles/*.yaml changes, and RENAME the
+-- profile: try_update_metadata matches on the name, and asked to move a device
+-- to the name it is already on the platform reports success and does nothing.
+local PROFILE_NAME = "roborock-vacuum-v1"
+local PROFILE_REV = 1
+
+-- How long each consumable is meant to last, in seconds. The device reports
+-- time *used*; what belongs on screen is the share left.
+local CONSUMABLE_LIFE = {
+    main_brush_work_time = 1080000,  -- 300 hours
+    side_brush_work_time = 720000,   -- 200 hours
+    filter_work_time = 540000,       -- 150 hours
+    sensor_dirty_time = 108000,      --  30 hours
+}
+
+--- The device's state codes, mapped onto the operating states the capability
+--- allows. Codes the vacuum has never reported are included anyway, because
+--- the point of a status reading is the unusual day.
+local STATE = {
+    [1] = "running",          -- starting
+    [2] = "stopped",          -- charger disconnected
+    [3] = "stopped",          -- idle
+    [4] = "running",          -- remote control active
+    [5] = "running",          -- cleaning
+    [6] = "seekingCharger",   -- returning home
+    [7] = "running",          -- manual mode
+    [8] = "charging",
+    [9] = "unableToCompleteOperation",  -- charging problem
+    [10] = "paused",
+    [11] = "running",         -- spot cleaning
+    [12] = "stuck",           -- error; refined below from the error fields
+    [13] = "stopped",         -- shutting down
+    [14] = "stopped",         -- updating
+    [15] = "seekingCharger",  -- docking
+    [16] = "running",         -- going to target
+    [17] = "running",         -- zoned cleaning
+    [18] = "running",         -- segment cleaning
+    [22] = "docked",          -- emptying the bin
+    [23] = "docked",          -- washing the mop
+    [25] = "docked",          -- washing the mop
+    [26] = "seekingCharger",  -- going to wash the mop
+    [28] = "stopped",         -- in call
+    [29] = "running",         -- mapping
+    [32] = "running",         -- patrol
+    [33] = "docked",          -- attaching the mop
+    [34] = "docked",          -- detaching the mop
+    [100] = "docked",         -- charging complete
+    [103] = "stopped",        -- locked
+    [202] = "docked",         -- air drying stopping
+    [6301] = "running", [6302] = "running", [6303] = "running",
+    [6304] = "running", [6305] = "running", [6306] = "running",
+    [6307] = "running", [6308] = "running", [6309] = "running",
+    [6310] = "docked",        -- back to dock, washing the duster
+}
+
+--- Copy-and-paste picks up stray spaces and newlines, and a local key with one
+--- on the end is not the key any more, which fails as a decryption error
+--- rather than as anything that points at the setting.
+local function trim(value)
+    if type(value) ~= "string" then return value end
+    return (value:gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+local function settings(device)
+    local p = device.preferences or {}
+    return trim(p.ipAddress), trim(p.localKey)
+end
+
+local function configured(device)
+    local ip, key = settings(device)
+    return ip and ip ~= "" and key and key ~= ""
+end
+
+--- Report the shape of the key -- its length and its two end characters, not
+--- the key -- so that a truncated or padded setting is read off the log
+--- instead of guessed at. A Roborock local key is 16 characters.
+local function report_key_shape(device, key)
+    if type(key) ~= "string" or #key == 0 then
+        log.warn("the local key setting is empty")
+        return
+    end
+    local shape = #key .. " characters, starts '" .. key:sub(1, 1) ..
+                  "', ends '" .. key:sub(-1) .. "'"
+    if #key == 16 then
+        log.info("local key looks right: " .. shape)
+    else
+        log.warn("local key is the wrong length (" .. shape ..
+                 "); a Roborock local key is 16 characters")
+    end
+end
+
+---------------------------------------------------------------------------
+-- emitting
+---------------------------------------------------------------------------
+
+--- Error 12 is the device saying "something is wrong" without saying what.
+--- The specific fields say more, so they get the last word.
+local function operating_state(status)
+    local state = STATE[status.state]
+    if status.state == 12 or state == nil then
+        if status.water_shortage_status == 1 then return "waterTankEmpty" end
+        if status.water_box_status == 0 then return "waterTankMissing" end
+        if state == nil then
+            log.warn("unmapped state code from the vacuum: " .. tostring(status.state))
+            return "stopped"
+        end
+        return "stuck"
+    end
+    return state
+end
+
+local function percent_left(used, total)
+    if type(used) ~= "number" then return nil end
+    local left = math.floor(((total - used) / total) * 100 + 0.5)
+    if left < 0 then return 0 end
+    if left > 100 then return 100 end
+    return left
+end
+
+local function emit_status(device, status)
+    if type(status) ~= "table" then return end
+
+    device:emit_event(capabilities.robotCleanerOperatingState.operatingState(
+        operating_state(status)))
+
+    if type(status.battery) == "number" then
+        device:emit_event(capabilities.battery.battery(status.battery))
+    end
+
+    if status.error_code ~= nil and status.error_code ~= 0 then
+        log.warn("the vacuum reports error code " .. tostring(status.error_code))
+    end
+end
+
+local function emit_consumables(device, consumable)
+    if type(consumable) ~= "table" then return end
+
+    local filter = percent_left(consumable.filter_work_time,
+                                CONSUMABLE_LIFE.filter_work_time)
+    if filter then
+        device:emit_event(capabilities.filterState.filterLifeRemaining(filter))
+    end
+
+    local main = percent_left(consumable.main_brush_work_time,
+                              CONSUMABLE_LIFE.main_brush_work_time)
+    if main then
+        device:emit_event(main_brush.mainBrushLife({ value = main, unit = "%" }))
+    end
+
+    local side = percent_left(consumable.side_brush_work_time,
+                              CONSUMABLE_LIFE.side_brush_work_time)
+    if side then
+        device:emit_event(side_brush.sideBrushLife({ value = side, unit = "%" }))
+    end
+
+    local sensors = percent_left(consumable.sensor_dirty_time,
+                                 CONSUMABLE_LIFE.sensor_dirty_time)
+    if sensors then
+        device:emit_event(sensor_life.sensorLife({ value = sensors, unit = "%" }))
+    end
+end
+
+---------------------------------------------------------------------------
+-- polling
+---------------------------------------------------------------------------
+
+local function poll(device)
+    if not configured(device) then
+        device:offline()
+        return
+    end
+    local ip, key = settings(device)
+    report_key_shape(device, key)
+
+    local status, err = roborock.first(ip, key, "get_status")
+    if not status then
+        log.warn("could not read the vacuum: " .. tostring(err))
+        device:offline()
+        return
+    end
+    device:online()
+    emit_status(device, status)
+
+    -- Consumables change by the hour, not by the minute, but they come from a
+    -- second connection either way, so there is nothing to save by skipping
+    -- them and a stale reading would be worse than a slow one.
+    local consumable, consumable_err = roborock.first(ip, key, "get_consumable")
+    if consumable then
+        emit_consumables(device, consumable)
+    else
+        log.warn("could not read the consumables: " .. tostring(consumable_err))
+    end
+end
+
+local function stop_polling(device)
+    local timer = device:get_field("poll_timer")
+    if timer then
+        device.thread:cancel_timer(timer)
+        device:set_field("poll_timer", nil)
+    end
+end
+
+local function start_polling(device)
+    stop_polling(device)
+    local interval = (device.preferences or {}).pollingInterval or 60
+    local timer = device.thread:call_on_schedule(interval, function()
+        poll(device)
+    end, "vacuum poll")
+    device:set_field("poll_timer", timer)
+end
+
+--- A device stays on the profile version it was created with. Updating the
+--- driver does not move it, and for an already paired device the hub sends
+--- infoChanged rather than init, so this runs from both.
+local function ensure_current_profile(device)
+    if device:get_field("profile_rev") == PROFILE_REV then return end
+    local ok, err = pcall(function()
+        device:try_update_metadata({ profile = PROFILE_NAME })
+    end)
+    if ok then
+        device:set_field("profile_rev", PROFILE_REV, { persist = true })
+    else
+        log.warn("could not move the device to the current profile: " .. tostring(err))
+    end
+end
+
+---------------------------------------------------------------------------
+-- commands
+---------------------------------------------------------------------------
+
+--- Send one command and read the vacuum straight afterwards.
+--- The delay is there because the vacuum reports the state it is leaving for a
+--- second or two after it accepts a command.
+local function send(device, method, params, label)
+    if not configured(device) then
+        log.warn("cannot " .. label .. ": the IP address or local key is missing")
+        return false
+    end
+    local ip, key = settings(device)
+    local result, err = roborock.call(ip, key, method, params)
+    if not result then
+        log.warn(label .. " failed: " .. tostring(err))
+        return false
+    end
+    device.thread:call_with_delay(3, function() poll(device) end, label .. " follow-up")
+    return true
+end
+
+local function start_handler(_, device)
+    send(device, "app_start", {}, "start cleaning")
+end
+
+local function pause_handler(_, device)
+    send(device, "app_pause", {}, "pause")
+end
+
+local function go_home_handler(_, device)
+    send(device, "app_charge", {}, "return to the dock")
+end
+
+--- Resetting a consumable tells the vacuum the part has been replaced and puts
+--- its counter back to zero. There is no undo, so each of these is wired to
+--- its own button rather than to one that resets everything.
+local function reset_consumable(device, field, label)
+    send(device, "reset_consumable", { field }, "reset " .. label)
+end
+
+local function refresh_handler(_, device)
+    poll(device)
+end
+
+---------------------------------------------------------------------------
+-- lifecycle
+---------------------------------------------------------------------------
+
+local function device_init(_, device)
+    ensure_current_profile(device)
+    if configured(device) then
+        poll(device)
+        start_polling(device)
+    else
+        device:offline()
+        log.info("waiting for the IP address and local key to be filled in")
+    end
+end
+
+local function device_removed(_, device)
+    stop_polling(device)
+end
+
+local function info_changed(_, device)
+    ensure_current_profile(device)
+    if configured(device) then
+        poll(device)
+        start_polling(device)
+    else
+        stop_polling(device)
+        device:offline()
+    end
+end
+
+local driver = Driver("roborock-vacuum", {
+    discovery = discovery.handle_discovery,
+    lifecycle_handlers = {
+        init = device_init,
+        removed = device_removed,
+        infoChanged = info_changed,
+    },
+    capability_handlers = {
+        [capabilities.robotCleanerOperatingState.ID] = {
+            [capabilities.robotCleanerOperatingState.commands.start.NAME] = start_handler,
+            [capabilities.robotCleanerOperatingState.commands.pause.NAME] = pause_handler,
+            [capabilities.robotCleanerOperatingState.commands.goHome.NAME] = go_home_handler,
+        },
+        [capabilities.filterState.ID] = {
+            [capabilities.filterState.commands.resetFilter.NAME] = function(_, device)
+                reset_consumable(device, "filter_work_time", "the filter")
+            end,
+        },
+        [main_brush.ID] = {
+            resetMainBrush = function(_, device)
+                reset_consumable(device, "main_brush_work_time", "the main brush")
+            end,
+        },
+        [side_brush.ID] = {
+            resetSideBrush = function(_, device)
+                reset_consumable(device, "side_brush_work_time", "the side brush")
+            end,
+        },
+        [sensor_life.ID] = {
+            resetSensors = function(_, device)
+                reset_consumable(device, "sensor_dirty_time", "the sensors")
+            end,
+        },
+        [capabilities.refresh.ID] = {
+            [capabilities.refresh.commands.refresh.NAME] = refresh_handler,
+        },
+    },
+})
+
+driver:run()

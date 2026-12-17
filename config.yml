@@ -1,0 +1,7 @@
+name: 'Roborock Vacuum (Local)'
+packageKey: 'roborock-vacuum-local'
+description: 'Roborock robot vacuums on the local network using the Roborock 1.0 protocol (TCP 58867): operating state, battery, filter, brush and sensor life, start, pause and return to dock. No cloud at runtime.'
+vendorSupportInformation: 'https://github.com/ertlabs/smartthings-roborock-local'
+permissions:
+  lan: {}
+  discovery: {}

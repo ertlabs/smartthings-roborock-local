@@ -1,0 +1,50 @@
+name: roborock-vacuum-v1
+components:
+- id: main
+  capabilities:
+  - id: robotCleanerOperatingState
+    version: 1
+  - id: battery
+    version: 1
+  - id: filterState
+    version: 1
+  - id: valleyresearch51028.roborockMainBrush
+    version: 1
+  - id: valleyresearch51028.roborockSideBrush
+    version: 1
+  - id: valleyresearch51028.roborockSensorLife
+    version: 1
+  - id: refresh
+    version: 1
+  categories:
+  - name: RobotCleaner
+preferences:
+- name: ipAddress
+  title: IP Address
+  description: Local IP address of the vacuum. Reserve it in DHCP.
+  required: true
+  preferenceType: string
+  definition:
+    stringType: text
+    minLength: 0
+    maxLength: 64
+    default: ""
+- name: localKey
+  title: Local Key
+  description: Roborock local key, 16 characters. Treat it like a password. It changes if the vacuum is reset or re-paired.
+  required: true
+  preferenceType: string
+  definition:
+    stringType: text
+    minLength: 0
+    maxLength: 64
+    default: ""
+- name: pollingInterval
+  title: Polling interval (seconds)
+  description: How often the driver reads the vacuum. Each read opens one short connection.
+  required: false
+  preferenceType: integer
+  definition:
+    minimum: 30
+    maximum: 600
+    default: 60

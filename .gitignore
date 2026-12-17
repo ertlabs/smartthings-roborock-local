@@ -1,0 +1,6 @@
+roborock-cihazlar.json
+devices.json
+*.key
+*.zip
+*.log
+__pycache__/
