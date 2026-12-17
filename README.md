@@ -16,25 +16,73 @@ protocol; see *Check your own device* below.
 | `battery` | Charge level |
 | `filterState` | Filter life left, and a reset for when you change it |
 | `roborockMainBrush` / `roborockSideBrush` / `roborockSensorLife` | Life left on each, with its own reset |
+| `roborockCleanMode` | Vacuum only · Vacuum and mop · Mop only · SmartPlan |
+| `roborockSuction` | Quiet · Balanced · Turbo · Max · Max+ · SmartPlan |
 | `refresh` | Read the vacuum now |
 
-The first three are **standard SmartThings capabilities**. The three
-consumables are custom, because nothing standard covers a side brush.
+The first three are **standard SmartThings capabilities**. The rest are custom:
+nothing standard covers a side brush, and the standard cleaning-mode enum
+(`auto`, `part`, `repeat`, `manual`, `stop`, `map`) does not describe what a
+Roborock actually does.
 
 ## What it does not give you
 
-**No map, and no room-by-room cleaning.** The protocol carries both, but the
-map arrives as a separate gzipped frame type that has to be decrypted with a
-nonce from the *cloud* account, so a local-only driver cannot draw it. Room
-cleaning needs room ids that come with the map.
+**No map.** Two separate reasons, and either one is enough. The map arrives as
+its own frame type encrypted with a nonce the device takes from the `security`
+object in the request, and that object's endpoint is derived from the *cloud*
+account key — asked for `get_map_v1` over a plain local connection the vacuum
+returns a bare acknowledgement and nothing else. And SmartThings has no
+capability for drawing a vacuum map anyway, so there would be nowhere to put it.
 
-**No fan speed or mop mode.** The device reports and accepts both
-(`get_custom_mode` returned `106` here). They are left out only because
-SmartThings' standard cleaning-mode enum — `auto`, `part`, `repeat`, `manual`,
-`stop`, `map` — does not describe them, so they would need custom capabilities
-of their own.
+**No room-by-room cleaning yet** — but it is possible, which the map is not.
+`get_room_mapping` answers locally and gives the segment ids that
+`app_segment_clean` takes. What it does not give is room *names*: those live in
+the cloud account, alongside the local key. The missing piece is a decision
+about how to present six rooms in the app, not a protocol problem.
+
+**No water flow or mop route.** The driver writes the fan, water and route
+fields together (see below) but only exposes the fan. Water and route are
+fine-tuning that rarely belongs in a routine.
 
 **No dustbin-full signal.** It is not in the status the vacuum reports.
+
+## Cleaning modes and suction
+
+A cleaning mode is not a setting of its own. It is a particular triple of
+fan power, water flow and mop route, written in one go:
+
+    set_clean_motor_mode  [{"fan_power": N, "water_box_mode": N, "mop_mode": N}]
+
+| Mode | `fan_power` | `water_box_mode` | `mop_mode` |
+|---|---|---|---|
+| Vacuum only | 102 | 200 (water off) | 300 |
+| Vacuum and mop | 102 | 202 | 300 |
+| Mop only | 105 (fan off) | 202 | 300 |
+| Custom | 106 | 204 | 302 |
+| SmartPlan | 110 | 209 | 306 |
+
+Suction rides on the same command, so setting it means resending the other two
+fields; the driver keeps the last reading to resend from, or turning the
+suction up would quietly turn the water off.
+
+**`110` is SmartPlan, not "max plus".** Max+ is `108`. Reading 110 as a suction
+level is the easy mistake here, and it is wrong in a way that looks right.
+
+| `fan_power` | | `water_box_mode` | | `mop_mode` | |
+|---|---|---|---|---|---|
+| 101 | quiet | 200 | off | 300 | standard |
+| 102 | balanced | 201 | low | 301 | deep |
+| 103 | turbo | 202 | medium | 302 | custom |
+| 104 | max | 203 | high | 303 | deep+ |
+| 105 / 109 | fan off | 204 | custom | 304 | fast |
+| 106 | custom | 207 | custom flow | 306 | SmartPlan |
+| 108 | max+ | 209 | SmartPlan | | |
+| 110 | SmartPlan | 210 | smart water | | |
+
+Reading the mode back is not a table lookup, because the vacuum will hold
+combinations the Roborock app has no tab for — the water turned down inside a
+vacuum-and-mop run, say. `src/modes.lua` asks what is true of the triple
+instead, in an order that matters; `tests/modes_test.py` pins that order down.
 
 ## The protocol
 
@@ -110,6 +158,15 @@ python tests/frames_test.py
 
 This catches the framing mistakes that are otherwise invisible — a driver that
 builds a frame one byte wrong gets silence from the vacuum, not an error.
+
+`tests/modes_test.py` runs `src/modes.lua` the same way and checks the mode
+classifier: that every recipe classifies back to its own mode, that the triples
+the vacuum actually reported land where they should, and that combinations the
+Roborock app has no tab for still come out sensibly. 28 checks.
+
+```sh
+python tests/modes_test.py
+```
 
 ## Setting it up
 

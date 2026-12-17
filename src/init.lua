@@ -4,16 +4,19 @@ local log = require "log"
 
 local discovery = require "discovery"
 local roborock = require "roborock"
+local modes = require "modes"
 
 local main_brush = capabilities["valleyresearch51028.roborockMainBrush"]
 local side_brush = capabilities["valleyresearch51028.roborockSideBrush"]
 local sensor_life = capabilities["valleyresearch51028.roborockSensorLife"]
+local clean_mode_cap = capabilities["valleyresearch51028.roborockCleanMode"]
+local suction_cap = capabilities["valleyresearch51028.roborockSuction"]
 
 -- Bump both of these together whenever profiles/*.yaml changes, and RENAME the
 -- profile: try_update_metadata matches on the name, and asked to move a device
 -- to the name it is already on the platform reports success and does nothing.
-local PROFILE_NAME = "roborock-vacuum-v1"
-local PROFILE_REV = 1
+local PROFILE_NAME = "roborock-vacuum-v2"
+local PROFILE_REV = 2
 
 -- How long each consumable is meant to last, in seconds. The device reports
 -- time *used*; what belongs on screen is the share left.
@@ -136,6 +139,20 @@ local function emit_status(device, status)
 
     if type(status.battery) == "number" then
         device:emit_event(capabilities.battery.battery(status.battery))
+    end
+
+    if type(status.fan_power) == "number" then
+        device:emit_event(clean_mode_cap.cleanMode(modes.clean_mode(status)))
+        device:emit_event(suction_cap.suction(modes.suction(status.fan_power)))
+
+        -- Suction and the cleaning mode travel in one command, so changing
+        -- either means resending all three fields. Keep the last reading to
+        -- resend from, or setting the suction would quietly reset the water.
+        device:set_field("motor_mode", {
+            fan_power = status.fan_power,
+            water_box_mode = status.water_box_mode,
+            mop_mode = status.mop_mode,
+        }, { persist = true })
     end
 
     if status.error_code ~= nil and status.error_code ~= 0 then
@@ -276,6 +293,44 @@ local function reset_consumable(device, field, label)
     send(device, "reset_consumable", { field }, "reset " .. label)
 end
 
+--- Both of these go out as set_clean_motor_mode, the one command the vacuum
+--- accepts for this. It takes a list holding a single object.
+local function set_clean_mode_handler(_, device, command)
+    local wanted = (command.args or {}).mode
+    local params = modes.CLEAN_MODE[wanted]
+    if not params then
+        log.warn("not a cleaning mode this driver knows: " .. tostring(wanted))
+        return
+    end
+    send(device, "set_clean_motor_mode", { params },
+         "set the cleaning mode to " .. tostring(wanted))
+end
+
+local function set_suction_handler(_, device, command)
+    local wanted = (command.args or {}).level
+    local code = modes.SUCTION_TO_CODE[wanted]
+    if not code then
+        log.warn("not a suction level this driver knows: " .. tostring(wanted))
+        return
+    end
+
+    -- SmartPlan is a whole mode rather than a suction level, so asking for it
+    -- here means the mode, water and route the vacuum expects alongside it.
+    local params
+    if wanted == "smartPlan" then
+        params = modes.CLEAN_MODE.smartPlan
+    else
+        local last = device:get_field("motor_mode") or modes.CLEAN_MODE.vacAndMop
+        params = {
+            fan_power = code,
+            water_box_mode = last.water_box_mode or 202,
+            mop_mode = last.mop_mode or 300,
+        }
+    end
+    send(device, "set_clean_motor_mode", { params },
+         "set the suction to " .. tostring(wanted))
+end
+
 local function refresh_handler(_, device)
     poll(device)
 end
@@ -342,6 +397,12 @@ local driver = Driver("roborock-vacuum", {
             resetSensors = function(_, device)
                 reset_consumable(device, "sensor_dirty_time", "the sensors")
             end,
+        },
+        [clean_mode_cap.ID] = {
+            setCleanMode = set_clean_mode_handler,
+        },
+        [suction_cap.ID] = {
+            setSuction = set_suction_handler,
         },
         [capabilities.refresh.ID] = {
             [capabilities.refresh.commands.refresh.NAME] = refresh_handler,

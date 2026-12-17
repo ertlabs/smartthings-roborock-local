@@ -1,4 +1,4 @@
-name: roborock-vacuum-v1
+name: roborock-vacuum-v2
 components:
 - id: main
   capabilities:
@@ -7,6 +7,10 @@ components:
   - id: battery
     version: 1
   - id: filterState
+    version: 1
+  - id: valleyresearch51028.roborockCleanMode
+    version: 1
+  - id: valleyresearch51028.roborockSuction
     version: 1
   - id: valleyresearch51028.roborockMainBrush
     version: 1
