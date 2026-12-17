@@ -1,0 +1,40 @@
+{
+  "dashboard": {
+    "states": [],
+    "actions": [],
+    "panelItems": []
+  },
+  "detailView": [
+    {
+      "label": "Main brush",
+      "displayType": "state",
+      "state": {
+        "label": "{{mainBrushLife.value}} %"
+      }
+    },
+    {
+      "label": "Reset main brush",
+      "displayType": "pushButton",
+      "pushButton": {
+        "command": "resetMainBrush"
+      }
+    }
+  ],
+  "automation": {
+    "conditions": [
+      {
+        "label": "Main brush",
+        "displayType": "numberField",
+        "numberField": {
+          "value": "mainBrushLife.value",
+          "valueType": "integer",
+          "range": [
+            0,
+            100
+          ]
+        }
+      }
+    ],
+    "actions": []
+  }
+}

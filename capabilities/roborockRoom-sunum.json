@@ -1,0 +1,137 @@
+{
+  "dashboard": {
+    "states": [],
+    "actions": [],
+    "panelItems": []
+  },
+  "detailView": [
+    {
+      "label": "Clean a room",
+      "displayType": "list",
+      "list": {
+        "command": {
+          "name": "cleanRoom",
+          "alternatives": [
+            {
+              "key": "salon",
+              "value": "Salon",
+              "type": "active"
+            },
+            {
+              "key": "antre",
+              "value": "Antre",
+              "type": "active"
+            },
+            {
+              "key": "yatakOdasi",
+              "value": "Yatak Odası",
+              "type": "active"
+            },
+            {
+              "key": "cocukOdasi",
+              "value": "Çocuk Odası",
+              "type": "active"
+            },
+            {
+              "key": "mutfak",
+              "value": "Mutfak",
+              "type": "active"
+            },
+            {
+              "key": "calismaOdasi",
+              "value": "Çalışma Odası",
+              "type": "active"
+            }
+          ],
+          "argumentType": "string"
+        },
+        "state": {
+          "value": "lastRoom.value",
+          "valueType": "string",
+          "alternatives": [
+            {
+              "key": "salon",
+              "value": "Salon",
+              "type": "active"
+            },
+            {
+              "key": "antre",
+              "value": "Antre",
+              "type": "active"
+            },
+            {
+              "key": "yatakOdasi",
+              "value": "Yatak Odası",
+              "type": "active"
+            },
+            {
+              "key": "cocukOdasi",
+              "value": "Çocuk Odası",
+              "type": "active"
+            },
+            {
+              "key": "mutfak",
+              "value": "Mutfak",
+              "type": "active"
+            },
+            {
+              "key": "calismaOdasi",
+              "value": "Çalışma Odası",
+              "type": "active"
+            },
+            {
+              "key": "none",
+              "value": "—",
+              "type": "active"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "automation": {
+    "conditions": [],
+    "actions": [
+      {
+        "label": "Clean a room",
+        "displayType": "list",
+        "list": {
+          "alternatives": [
+            {
+              "key": "salon",
+              "value": "Salon",
+              "type": "active"
+            },
+            {
+              "key": "antre",
+              "value": "Antre",
+              "type": "active"
+            },
+            {
+              "key": "yatakOdasi",
+              "value": "Yatak Odası",
+              "type": "active"
+            },
+            {
+              "key": "cocukOdasi",
+              "value": "Çocuk Odası",
+              "type": "active"
+            },
+            {
+              "key": "mutfak",
+              "value": "Mutfak",
+              "type": "active"
+            },
+            {
+              "key": "calismaOdasi",
+              "value": "Çalışma Odası",
+              "type": "active"
+            }
+          ],
+          "command": "cleanRoom",
+          "argumentType": "string"
+        }
+      }
+    ]
+  }
+}

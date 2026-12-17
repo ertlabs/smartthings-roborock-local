@@ -11,12 +11,30 @@ local side_brush = capabilities["valleyresearch51028.roborockSideBrush"]
 local sensor_life = capabilities["valleyresearch51028.roborockSensorLife"]
 local clean_mode_cap = capabilities["valleyresearch51028.roborockCleanMode"]
 local suction_cap = capabilities["valleyresearch51028.roborockSuction"]
+local room_cap = capabilities["valleyresearch51028.roborockRoom"]
 
 -- Bump both of these together whenever profiles/*.yaml changes, and RENAME the
 -- profile: try_update_metadata matches on the name, and asked to move a device
 -- to the name it is already on the platform reports success and does nothing.
-local PROFILE_NAME = "roborock-vacuum-v2"
-local PROFILE_REV = 2
+local PROFILE_NAME = "roborock-vacuum-v3"
+local PROFILE_REV = 3
+
+--- Which segment of the vacuum's map each room is.
+---
+--- This map belongs to one home and will be wrong in any other. The segment
+--- numbers come from the vacuum itself (`get_room_mapping`, which answers
+--- locally); the names come from the Roborock account and are not on the
+--- device at all, which is why they are written down here rather than read.
+--- README explains how to regenerate both, and the room names in the
+--- capability's own list have to be changed to match.
+local ROOM_SEGMENT = {
+    salon = 16,
+    antre = 17,
+    yatakOdasi = 18,
+    cocukOdasi = 20,
+    mutfak = 21,
+    calismaOdasi = 22,
+}
 
 -- How long each consumable is meant to last, in seconds. The device reports
 -- time *used*; what belongs on screen is the share left.
@@ -331,6 +349,21 @@ local function set_suction_handler(_, device, command)
          "set the suction to " .. tostring(wanted))
 end
 
+--- Cleaning one room. The vacuum takes a list of segment numbers, so this
+--- could send several at once; one at a time is what a routine can express.
+local function clean_room_handler(_, device, command)
+    local wanted = (command.args or {}).room
+    local segment = ROOM_SEGMENT[wanted]
+    if not segment then
+        log.warn("not a room this driver knows: " .. tostring(wanted))
+        return
+    end
+    if send(device, "app_segment_clean", { { segments = { segment } } },
+            "clean " .. tostring(wanted)) then
+        device:emit_event(room_cap.lastRoom(wanted))
+    end
+end
+
 local function refresh_handler(_, device)
     poll(device)
 end
@@ -403,6 +436,9 @@ local driver = Driver("roborock-vacuum", {
         },
         [suction_cap.ID] = {
             setSuction = set_suction_handler,
+        },
+        [room_cap.ID] = {
+            cleanRoom = clean_room_handler,
         },
         [capabilities.refresh.ID] = {
             [capabilities.refresh.commands.refresh.NAME] = refresh_handler,

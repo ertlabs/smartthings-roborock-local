@@ -1,0 +1,35 @@
+{
+  "name": "Roborock Sensor Life",
+  "attributes": {
+    "sensorLife": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "%"
+            ],
+            "default": "%"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "value"
+        ]
+      },
+      "enumCommands": []
+    }
+  },
+  "commands": {
+    "resetSensors": {
+      "name": "resetSensors",
+      "arguments": []
+    }
+  }
+}

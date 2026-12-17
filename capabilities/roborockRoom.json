@@ -1,0 +1,76 @@
+{
+  "name": "Roborock Room",
+  "attributes": {
+    "lastRoom": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "enum": [
+              "salon",
+              "antre",
+              "yatakOdasi",
+              "cocukOdasi",
+              "mutfak",
+              "calismaOdasi",
+              "none"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "value"
+        ]
+      },
+      "enumCommands": [
+        {
+          "command": "cleanRoom",
+          "value": "salon"
+        },
+        {
+          "command": "cleanRoom",
+          "value": "antre"
+        },
+        {
+          "command": "cleanRoom",
+          "value": "yatakOdasi"
+        },
+        {
+          "command": "cleanRoom",
+          "value": "cocukOdasi"
+        },
+        {
+          "command": "cleanRoom",
+          "value": "mutfak"
+        },
+        {
+          "command": "cleanRoom",
+          "value": "calismaOdasi"
+        }
+      ]
+    }
+  },
+  "commands": {
+    "cleanRoom": {
+      "name": "cleanRoom",
+      "arguments": [
+        {
+          "name": "room",
+          "optional": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "salon",
+              "antre",
+              "yatakOdasi",
+              "cocukOdasi",
+              "mutfak",
+              "calismaOdasi"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

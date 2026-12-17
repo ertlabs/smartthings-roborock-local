@@ -1,0 +1,39 @@
+{
+  "name": "Roborock Clean Mode",
+  "attributes": {
+    "cleanMode": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "enum": ["vacuum", "vacAndMop", "mop", "smartPlan", "custom"]
+          }
+        },
+        "additionalProperties": false,
+        "required": ["value"]
+      },
+      "enumCommands": [
+        { "command": "setCleanMode", "value": "vacuum" },
+        { "command": "setCleanMode", "value": "vacAndMop" },
+        { "command": "setCleanMode", "value": "mop" },
+        { "command": "setCleanMode", "value": "smartPlan" }
+      ]
+    }
+  },
+  "commands": {
+    "setCleanMode": {
+      "name": "setCleanMode",
+      "arguments": [
+        {
+          "name": "mode",
+          "optional": false,
+          "schema": {
+            "type": "string",
+            "enum": ["vacuum", "vacAndMop", "mop", "smartPlan"]
+          }
+        }
+      ]
+    }
+  }
+}

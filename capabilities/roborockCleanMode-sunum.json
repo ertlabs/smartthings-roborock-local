@@ -1,0 +1,144 @@
+{
+  "dashboard": {
+    "states": [],
+    "actions": [],
+    "panelItems": []
+  },
+  "detailView": [
+    {
+      "label": "Cleaning mode",
+      "displayType": "list",
+      "list": {
+        "command": {
+          "name": "setCleanMode",
+          "alternatives": [
+            {
+              "key": "vacuum",
+              "value": "Vacuum only",
+              "type": "active"
+            },
+            {
+              "key": "vacAndMop",
+              "value": "Vacuum and mop",
+              "type": "active"
+            },
+            {
+              "key": "mop",
+              "value": "Mop only",
+              "type": "active"
+            },
+            {
+              "key": "smartPlan",
+              "value": "SmartPlan",
+              "type": "active"
+            }
+          ],
+          "argumentType": "string"
+        },
+        "state": {
+          "value": "cleanMode.value",
+          "valueType": "string",
+          "alternatives": [
+            {
+              "key": "vacuum",
+              "value": "Vacuum only",
+              "type": "active"
+            },
+            {
+              "key": "vacAndMop",
+              "value": "Vacuum and mop",
+              "type": "active"
+            },
+            {
+              "key": "mop",
+              "value": "Mop only",
+              "type": "active"
+            },
+            {
+              "key": "smartPlan",
+              "value": "SmartPlan",
+              "type": "active"
+            },
+            {
+              "key": "custom",
+              "value": "Custom",
+              "type": "active"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "automation": {
+    "conditions": [
+      {
+        "label": "Cleaning mode",
+        "displayType": "list",
+        "list": {
+          "alternatives": [
+            {
+              "key": "vacuum",
+              "value": "Vacuum only",
+              "type": "active"
+            },
+            {
+              "key": "vacAndMop",
+              "value": "Vacuum and mop",
+              "type": "active"
+            },
+            {
+              "key": "mop",
+              "value": "Mop only",
+              "type": "active"
+            },
+            {
+              "key": "smartPlan",
+              "value": "SmartPlan",
+              "type": "active"
+            },
+            {
+              "key": "custom",
+              "value": "Custom",
+              "type": "active"
+            }
+          ],
+          "value": "cleanMode.value",
+          "valueType": "string",
+          "multiSelectable": false
+        }
+      }
+    ],
+    "actions": [
+      {
+        "label": "Cleaning mode",
+        "displayType": "list",
+        "list": {
+          "alternatives": [
+            {
+              "key": "vacuum",
+              "value": "Vacuum only",
+              "type": "active"
+            },
+            {
+              "key": "vacAndMop",
+              "value": "Vacuum and mop",
+              "type": "active"
+            },
+            {
+              "key": "mop",
+              "value": "Mop only",
+              "type": "active"
+            },
+            {
+              "key": "smartPlan",
+              "value": "SmartPlan",
+              "type": "active"
+            }
+          ],
+          "command": "setCleanMode",
+          "argumentType": "string"
+        }
+      }
+    ]
+  }
+}

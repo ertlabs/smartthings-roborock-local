@@ -1,0 +1,194 @@
+{
+  "dashboard": {
+    "states": [],
+    "actions": [],
+    "panelItems": []
+  },
+  "detailView": [
+    {
+      "label": "Suction",
+      "displayType": "list",
+      "list": {
+        "command": {
+          "name": "setSuction",
+          "alternatives": [
+            {
+              "key": "quiet",
+              "value": "Quiet",
+              "type": "active"
+            },
+            {
+              "key": "balanced",
+              "value": "Balanced",
+              "type": "active"
+            },
+            {
+              "key": "turbo",
+              "value": "Turbo",
+              "type": "active"
+            },
+            {
+              "key": "max",
+              "value": "Max",
+              "type": "active"
+            },
+            {
+              "key": "maxPlus",
+              "value": "Max+",
+              "type": "active"
+            },
+            {
+              "key": "smartPlan",
+              "value": "SmartPlan",
+              "type": "active"
+            }
+          ],
+          "argumentType": "string"
+        },
+        "state": {
+          "value": "suction.value",
+          "valueType": "string",
+          "alternatives": [
+            {
+              "key": "quiet",
+              "value": "Quiet",
+              "type": "active"
+            },
+            {
+              "key": "balanced",
+              "value": "Balanced",
+              "type": "active"
+            },
+            {
+              "key": "turbo",
+              "value": "Turbo",
+              "type": "active"
+            },
+            {
+              "key": "max",
+              "value": "Max",
+              "type": "active"
+            },
+            {
+              "key": "maxPlus",
+              "value": "Max+",
+              "type": "active"
+            },
+            {
+              "key": "smartPlan",
+              "value": "SmartPlan",
+              "type": "active"
+            },
+            {
+              "key": "off",
+              "value": "Off",
+              "type": "active"
+            },
+            {
+              "key": "custom",
+              "value": "Custom",
+              "type": "active"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "automation": {
+    "conditions": [
+      {
+        "label": "Suction",
+        "displayType": "list",
+        "list": {
+          "alternatives": [
+            {
+              "key": "quiet",
+              "value": "Quiet",
+              "type": "active"
+            },
+            {
+              "key": "balanced",
+              "value": "Balanced",
+              "type": "active"
+            },
+            {
+              "key": "turbo",
+              "value": "Turbo",
+              "type": "active"
+            },
+            {
+              "key": "max",
+              "value": "Max",
+              "type": "active"
+            },
+            {
+              "key": "maxPlus",
+              "value": "Max+",
+              "type": "active"
+            },
+            {
+              "key": "smartPlan",
+              "value": "SmartPlan",
+              "type": "active"
+            },
+            {
+              "key": "off",
+              "value": "Off",
+              "type": "active"
+            },
+            {
+              "key": "custom",
+              "value": "Custom",
+              "type": "active"
+            }
+          ],
+          "value": "suction.value",
+          "valueType": "string",
+          "multiSelectable": false
+        }
+      }
+    ],
+    "actions": [
+      {
+        "label": "Suction",
+        "displayType": "list",
+        "list": {
+          "alternatives": [
+            {
+              "key": "quiet",
+              "value": "Quiet",
+              "type": "active"
+            },
+            {
+              "key": "balanced",
+              "value": "Balanced",
+              "type": "active"
+            },
+            {
+              "key": "turbo",
+              "value": "Turbo",
+              "type": "active"
+            },
+            {
+              "key": "max",
+              "value": "Max",
+              "type": "active"
+            },
+            {
+              "key": "maxPlus",
+              "value": "Max+",
+              "type": "active"
+            },
+            {
+              "key": "smartPlan",
+              "value": "SmartPlan",
+              "type": "active"
+            }
+          ],
+          "command": "setSuction",
+          "argumentType": "string"
+        }
+      }
+    ]
+  }
+}

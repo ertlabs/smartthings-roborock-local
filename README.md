@@ -18,6 +18,7 @@ protocol; see *Check your own device* below.
 | `roborockMainBrush` / `roborockSideBrush` / `roborockSensorLife` | Life left on each, with its own reset |
 | `roborockCleanMode` | Vacuum only · Vacuum and mop · Mop only · SmartPlan |
 | `roborockSuction` | Quiet · Balanced · Turbo · Max · Max+ · SmartPlan |
+| `roborockRoom` | Clean one room by name |
 | `refresh` | Read the vacuum now |
 
 The first three are **standard SmartThings capabilities**. The rest are custom:
@@ -33,12 +34,6 @@ object in the request, and that object's endpoint is derived from the *cloud*
 account key — asked for `get_map_v1` over a plain local connection the vacuum
 returns a bare acknowledgement and nothing else. And SmartThings has no
 capability for drawing a vacuum map anyway, so there would be nowhere to put it.
-
-**No room-by-room cleaning yet** — but it is possible, which the map is not.
-`get_room_mapping` answers locally and gives the segment ids that
-`app_segment_clean` takes. What it does not give is room *names*: those live in
-the cloud account, alongside the local key. The missing piece is a decision
-about how to present six rooms in the app, not a protocol problem.
 
 **No water flow or mop route.** The driver writes the fan, water and route
 fields together (see below) but only exposes the fan. Water and route are
@@ -83,6 +78,44 @@ Reading the mode back is not a table lookup, because the vacuum will hold
 combinations the Roborock app has no tab for — the water turned down inside a
 vacuum-and-mop run, say. `src/modes.lua` asks what is true of the triple
 instead, in an order that matters; `tests/modes_test.py` pins that order down.
+
+## Rooms
+
+Room cleaning works locally, but the room *list* is specific to one home and
+has to be written down in two places, because SmartThings will not take it from
+the device.
+
+`get_room_mapping` answers over the local connection and returns, for each room
+on the vacuum's map, its **segment number** and the room's id in the Roborock
+account:
+
+```
+[[16, "10000001", 6], [17, "10000002", 10], ...]   # ids are per account
+```
+
+The segment number is what `app_segment_clean` takes, as
+`[{"segments": [16]}]`. What the vacuum does not know is what the rooms are
+*called*: the names are held in the Roborock account and never reach the
+device, so they come from the same login that yields the local key.
+
+Putting those together gives the table in `ROOM_SEGMENT` in `src/init.lua`.
+**The one shipped here is for the home it was written in.** For another home:
+
+1. Run the login script (*Setting it up* below) — it writes the room names
+   alongside the devices.
+2. Read `get_room_mapping` from the vacuum and match the ids.
+3. Edit `ROOM_SEGMENT`, and recreate the capability's own list with the new
+   names, since SmartThings takes the labels from the capability rather than
+   from the device:
+
+```sh
+smartthings capabilities:create -n <namespace> -i roborockRoom.json
+smartthings capabilities:presentation:create <id> --capability-version 1 -i roborockRoom-sunum.json
+```
+
+A capability can offer a *narrower* list at runtime (`supportedValues`), but
+the labels themselves are fixed when it is created. That is the whole reason
+the names are duplicated rather than read from the vacuum.
 
 ## The protocol
 

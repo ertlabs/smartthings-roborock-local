@@ -1,0 +1,40 @@
+{
+  "dashboard": {
+    "states": [],
+    "actions": [],
+    "panelItems": []
+  },
+  "detailView": [
+    {
+      "label": "Sensors",
+      "displayType": "state",
+      "state": {
+        "label": "{{sensorLife.value}} %"
+      }
+    },
+    {
+      "label": "Reset sensors",
+      "displayType": "pushButton",
+      "pushButton": {
+        "command": "resetSensors"
+      }
+    }
+  ],
+  "automation": {
+    "conditions": [
+      {
+        "label": "Sensors",
+        "displayType": "numberField",
+        "numberField": {
+          "value": "sensorLife.value",
+          "valueType": "integer",
+          "range": [
+            0,
+            100
+          ]
+        }
+      }
+    ],
+    "actions": []
+  }
+}

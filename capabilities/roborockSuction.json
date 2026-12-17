@@ -1,0 +1,41 @@
+{
+  "name": "Roborock Suction",
+  "attributes": {
+    "suction": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "enum": ["quiet", "balanced", "turbo", "max", "maxPlus", "smartPlan", "off", "custom"]
+          }
+        },
+        "additionalProperties": false,
+        "required": ["value"]
+      },
+      "enumCommands": [
+        { "command": "setSuction", "value": "quiet" },
+        { "command": "setSuction", "value": "balanced" },
+        { "command": "setSuction", "value": "turbo" },
+        { "command": "setSuction", "value": "max" },
+        { "command": "setSuction", "value": "maxPlus" },
+        { "command": "setSuction", "value": "smartPlan" }
+      ]
+    }
+  },
+  "commands": {
+    "setSuction": {
+      "name": "setSuction",
+      "arguments": [
+        {
+          "name": "level",
+          "optional": false,
+          "schema": {
+            "type": "string",
+            "enum": ["quiet", "balanced", "turbo", "max", "maxPlus", "smartPlan"]
+          }
+        }
+      ]
+    }
+  }
+}

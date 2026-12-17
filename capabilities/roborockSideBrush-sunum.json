@@ -1,0 +1,40 @@
+{
+  "dashboard": {
+    "states": [],
+    "actions": [],
+    "panelItems": []
+  },
+  "detailView": [
+    {
+      "label": "Side brush",
+      "displayType": "state",
+      "state": {
+        "label": "{{sideBrushLife.value}} %"
+      }
+    },
+    {
+      "label": "Reset side brush",
+      "displayType": "pushButton",
+      "pushButton": {
+        "command": "resetSideBrush"
+      }
+    }
+  ],
+  "automation": {
+    "conditions": [
+      {
+        "label": "Side brush",
+        "displayType": "numberField",
+        "numberField": {
+          "value": "sideBrushLife.value",
+          "valueType": "integer",
+          "range": [
+            0,
+            100
+          ]
+        }
+      }
+    ],
+    "actions": []
+  }
+}
