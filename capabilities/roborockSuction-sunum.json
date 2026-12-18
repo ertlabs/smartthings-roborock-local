@@ -36,11 +36,6 @@
               "key": "maxPlus",
               "value": "Max+",
               "type": "active"
-            },
-            {
-              "key": "smartPlan",
-              "value": "SmartPlan",
-              "type": "active"
             }
           ],
           "argumentType": "string"
@@ -177,11 +172,6 @@
             {
               "key": "maxPlus",
               "value": "Max+",
-              "type": "active"
-            },
-            {
-              "key": "smartPlan",
-              "value": "SmartPlan",
               "type": "active"
             }
           ],

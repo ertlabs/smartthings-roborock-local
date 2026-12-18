@@ -133,6 +133,15 @@ headings became two.
 standard capability and the app draws it specially; a custom capability cannot
 ask for the same treatment.
 
+Whether a list is drawn as a dropdown or opens a page of its own is the app's
+decision, not something the presentation asks for, and it goes by how many
+options the *command* offers. Measured on this driver: 3 and 4 options drew a
+dropdown, 6 options opened a page. So `Suction` offers five — SmartPlan is a
+whole cleaning mode rather than a suction level, and belongs on the
+`Cleaning mode` row anyway. It stays in the state list so the row still has a
+label when the vacuum is in it. `Clean a room` opens a page because six rooms
+is six rooms.
+
 One more thing worth knowing: **an enum attribute with no value yet is not
 drawn at all** — no control, just a dash. The room list looked broken for
 exactly this reason. The driver seeds those attributes, and checks what they
