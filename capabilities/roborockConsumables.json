@@ -1,0 +1,130 @@
+{
+  "name": "Roborock Consumables",
+  "attributes": {
+    "mainBrush": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "%"
+            ],
+            "default": "%"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "value"
+        ]
+      },
+      "enumCommands": []
+    },
+    "sideBrush": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "%"
+            ],
+            "default": "%"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "value"
+        ]
+      },
+      "enumCommands": []
+    },
+    "sensors": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "%"
+            ],
+            "default": "%"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "value"
+        ]
+      },
+      "enumCommands": []
+    },
+    "lastReset": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "enum": [
+              "mainBrush",
+              "sideBrush",
+              "sensors",
+              "none"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "value"
+        ]
+      },
+      "enumCommands": [
+        {
+          "command": "resetConsumable",
+          "value": "mainBrush"
+        },
+        {
+          "command": "resetConsumable",
+          "value": "sideBrush"
+        },
+        {
+          "command": "resetConsumable",
+          "value": "sensors"
+        }
+      ]
+    }
+  },
+  "commands": {
+    "resetConsumable": {
+      "name": "resetConsumable",
+      "arguments": [
+        {
+          "name": "part",
+          "optional": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "mainBrush",
+              "sideBrush",
+              "sensors"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

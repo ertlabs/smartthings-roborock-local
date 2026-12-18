@@ -15,7 +15,7 @@ protocol; see *Check your own device* below.
 | `robotCleanerOperatingState` | Cleaning, paused, charging, heading for the dock — and **Start**, **Pause**, **Return to dock** |
 | `battery` | Charge level |
 | `filterState` | Filter life left, and a reset for when you change it |
-| `roborockMainBrush` / `roborockSideBrush` / `roborockSensorLife` | Life left on each, with its own reset |
+| `roborockConsumables` | Main brush, side brush and sensor life, and one reset that takes the part |
 | `roborockCleanMode` | Vacuum only · Vacuum and mop · Mop only · SmartPlan |
 | `roborockSuction` | Quiet · Balanced · Turbo · Max · Max+ · SmartPlan |
 | `roborockRoom` | Clean one room by name |
@@ -116,6 +116,29 @@ smartthings capabilities:presentation:create <id> --capability-version 1 -i robo
 A capability can offer a *narrower* list at runtime (`supportedValues`), but
 the labels themselves are fixed when it is created. That is the whole reason
 the names are duplicated rather than read from the vacuum.
+
+## A note on the device screen
+
+SmartThings splits a device's controls into two cards: what can only be read,
+and what can be acted on. A value and the button that resets it therefore
+cannot share a row, and each custom capability prints its own name above every
+entry it owns. Three consumables as three capabilities meant the screen said
+*Roborock Main Brush* twice, once over the reading and once over the button.
+
+So the three are one capability with three attributes, and the three reset
+buttons are one `resetConsumable` that takes the part as its argument. Six
+headings became two.
+
+`filterState` manages a value and a reset icon on one row, but it is a
+standard capability and the app draws it specially; a custom capability cannot
+ask for the same treatment.
+
+One more thing worth knowing: **an enum attribute with no value yet is not
+drawn at all** — no control, just a dash. The room list looked broken for
+exactly this reason. The driver seeds those attributes, and checks what they
+hold rather than remembering that it has seeded once, because an event for a
+capability the device's profile does not carry yet is dropped and a profile
+change takes a moment to land.
 
 ## The protocol
 

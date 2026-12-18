@@ -6,9 +6,7 @@ local discovery = require "discovery"
 local roborock = require "roborock"
 local modes = require "modes"
 
-local main_brush = capabilities["valleyresearch51028.roborockMainBrush"]
-local side_brush = capabilities["valleyresearch51028.roborockSideBrush"]
-local sensor_life = capabilities["valleyresearch51028.roborockSensorLife"]
+local consumables = capabilities["valleyresearch51028.roborockConsumables"]
 local clean_mode_cap = capabilities["valleyresearch51028.roborockCleanMode"]
 local suction_cap = capabilities["valleyresearch51028.roborockSuction"]
 local room_cap = capabilities["valleyresearch51028.roborockRoom"]
@@ -16,8 +14,8 @@ local room_cap = capabilities["valleyresearch51028.roborockRoom"]
 -- Bump both of these together whenever profiles/*.yaml changes, and RENAME the
 -- profile: try_update_metadata matches on the name, and asked to move a device
 -- to the name it is already on the platform reports success and does nothing.
-local PROFILE_NAME = "roborock-vacuum-v3"
-local PROFILE_REV = 3
+local PROFILE_NAME = "roborock-vacuum-v4"
+local PROFILE_REV = 4
 
 --- Which segment of the vacuum's map each room is.
 ---
@@ -190,20 +188,42 @@ local function emit_consumables(device, consumable)
     local main = percent_left(consumable.main_brush_work_time,
                               CONSUMABLE_LIFE.main_brush_work_time)
     if main then
-        device:emit_event(main_brush.mainBrushLife({ value = main, unit = "%" }))
+        device:emit_event(consumables.mainBrush({ value = main, unit = "%" }))
     end
 
     local side = percent_left(consumable.side_brush_work_time,
                               CONSUMABLE_LIFE.side_brush_work_time)
     if side then
-        device:emit_event(side_brush.sideBrushLife({ value = side, unit = "%" }))
+        device:emit_event(consumables.sideBrush({ value = side, unit = "%" }))
     end
 
     local sensors = percent_left(consumable.sensor_dirty_time,
                                  CONSUMABLE_LIFE.sensor_dirty_time)
     if sensors then
-        device:emit_event(sensor_life.sensorLife({ value = sensors, unit = "%" }))
+        device:emit_event(consumables.sensors({ value = sensors, unit = "%" }))
     end
+end
+
+--- An enum attribute with no value yet is not drawn at all: the app shows a
+--- bare dash and no way to pick anything, which is how the room list looked
+--- before this. A starting value is what makes the control appear.
+---
+--- This asks what the attribute holds rather than remembering that it has run
+--- once. An event for a capability the device's current profile does not carry
+--- yet is dropped on the floor, and a profile change takes a moment to land --
+--- so the first attempt after adding a capability misses, and a flag would
+--- make that miss permanent.
+local function seed_picker(device, capability, attribute, value)
+    local ok, current = pcall(function()
+        return device:get_latest_state("main", capability.ID, attribute)
+    end)
+    if ok and current ~= nil then return end
+    device:emit_event(capability[attribute](value))
+end
+
+local function seed_pickers(device)
+    seed_picker(device, room_cap, "lastRoom", "none")
+    seed_picker(device, consumables, "lastReset", "none")
 end
 
 ---------------------------------------------------------------------------
@@ -225,6 +245,7 @@ local function poll(device)
         return
     end
     device:online()
+    seed_pickers(device)
     emit_status(device, status)
 
     -- Consumables change by the hour, not by the minute, but they come from a
@@ -311,6 +332,25 @@ local function reset_consumable(device, field, label)
     send(device, "reset_consumable", { field }, "reset " .. label)
 end
 
+--- One command for all three, because three buttons on the device screen is
+--- three rows and the app will not put a button on the same row as its value.
+local RESET_FIELD = {
+    mainBrush = { "main_brush_work_time", "the main brush" },
+    sideBrush = { "side_brush_work_time", "the side brush" },
+    sensors = { "sensor_dirty_time", "the sensors" },
+}
+
+local function reset_handler(_, device, command)
+    local part = (command.args or {}).part
+    local target = RESET_FIELD[part]
+    if not target then
+        log.warn("not a part this driver knows: " .. tostring(part))
+        return
+    end
+    reset_consumable(device, target[1], target[2])
+    device:emit_event(consumables.lastReset(part))
+end
+
 --- Both of these go out as set_clean_motor_mode, the one command the vacuum
 --- accepts for this. It takes a list holding a single object.
 local function set_clean_mode_handler(_, device, command)
@@ -374,6 +414,7 @@ end
 
 local function device_init(_, device)
     ensure_current_profile(device)
+    seed_pickers(device)
     if configured(device) then
         poll(device)
         start_polling(device)
@@ -389,6 +430,7 @@ end
 
 local function info_changed(_, device)
     ensure_current_profile(device)
+    seed_pickers(device)
     if configured(device) then
         poll(device)
         start_polling(device)
@@ -416,20 +458,8 @@ local driver = Driver("roborock-vacuum", {
                 reset_consumable(device, "filter_work_time", "the filter")
             end,
         },
-        [main_brush.ID] = {
-            resetMainBrush = function(_, device)
-                reset_consumable(device, "main_brush_work_time", "the main brush")
-            end,
-        },
-        [side_brush.ID] = {
-            resetSideBrush = function(_, device)
-                reset_consumable(device, "side_brush_work_time", "the side brush")
-            end,
-        },
-        [sensor_life.ID] = {
-            resetSensors = function(_, device)
-                reset_consumable(device, "sensor_dirty_time", "the sensors")
-            end,
+        [consumables.ID] = {
+            resetConsumable = reset_handler,
         },
         [clean_mode_cap.ID] = {
             setCleanMode = set_clean_mode_handler,

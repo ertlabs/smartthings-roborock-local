@@ -1,0 +1,153 @@
+{
+  "dashboard": {
+    "states": [],
+    "actions": [],
+    "panelItems": []
+  },
+  "detailView": [
+    {
+      "label": "Main brush",
+      "displayType": "state",
+      "state": {
+        "label": "{{mainBrush.value}}",
+        "unit": "mainBrush.unit"
+      }
+    },
+    {
+      "label": "Side brush",
+      "displayType": "state",
+      "state": {
+        "label": "{{sideBrush.value}}",
+        "unit": "sideBrush.unit"
+      }
+    },
+    {
+      "label": "Sensors",
+      "displayType": "state",
+      "state": {
+        "label": "{{sensors.value}}",
+        "unit": "sensors.unit"
+      }
+    },
+    {
+      "label": "Reset a part",
+      "displayType": "list",
+      "list": {
+        "command": {
+          "name": "resetConsumable",
+          "alternatives": [
+            {
+              "key": "mainBrush",
+              "value": "Main brush",
+              "type": "active"
+            },
+            {
+              "key": "sideBrush",
+              "value": "Side brush",
+              "type": "active"
+            },
+            {
+              "key": "sensors",
+              "value": "Sensors",
+              "type": "active"
+            }
+          ],
+          "argumentType": "string"
+        },
+        "state": {
+          "value": "lastReset.value",
+          "valueType": "string",
+          "alternatives": [
+            {
+              "key": "mainBrush",
+              "value": "Main brush",
+              "type": "active"
+            },
+            {
+              "key": "sideBrush",
+              "value": "Side brush",
+              "type": "active"
+            },
+            {
+              "key": "sensors",
+              "value": "Sensors",
+              "type": "active"
+            },
+            {
+              "key": "none",
+              "value": "—",
+              "type": "active"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "automation": {
+    "conditions": [
+      {
+        "label": "Main brush",
+        "displayType": "numberField",
+        "numberField": {
+          "value": "mainBrush.value",
+          "valueType": "integer",
+          "range": [
+            0,
+            100
+          ]
+        }
+      },
+      {
+        "label": "Side brush",
+        "displayType": "numberField",
+        "numberField": {
+          "value": "sideBrush.value",
+          "valueType": "integer",
+          "range": [
+            0,
+            100
+          ]
+        }
+      },
+      {
+        "label": "Sensors",
+        "displayType": "numberField",
+        "numberField": {
+          "value": "sensors.value",
+          "valueType": "integer",
+          "range": [
+            0,
+            100
+          ]
+        }
+      }
+    ],
+    "actions": [
+      {
+        "label": "Reset a part",
+        "displayType": "list",
+        "list": {
+          "alternatives": [
+            {
+              "key": "mainBrush",
+              "value": "Main brush",
+              "type": "active"
+            },
+            {
+              "key": "sideBrush",
+              "value": "Side brush",
+              "type": "active"
+            },
+            {
+              "key": "sensors",
+              "value": "Sensors",
+              "type": "active"
+            }
+          ],
+          "command": "resetConsumable",
+          "argumentType": "string"
+        }
+      }
+    ]
+  }
+}

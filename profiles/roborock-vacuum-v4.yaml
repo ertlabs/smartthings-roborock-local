@@ -1,4 +1,4 @@
-name: roborock-vacuum-v3
+name: roborock-vacuum-v4
 components:
 - id: main
   capabilities:
@@ -14,11 +14,7 @@ components:
     version: 1
   - id: valleyresearch51028.roborockRoom
     version: 1
-  - id: valleyresearch51028.roborockMainBrush
-    version: 1
-  - id: valleyresearch51028.roborockSideBrush
-    version: 1
-  - id: valleyresearch51028.roborockSensorLife
+  - id: valleyresearch51028.roborockConsumables
     version: 1
   - id: refresh
     version: 1
