@@ -13,6 +13,11 @@
           "name": "cleanRoom",
           "alternatives": [
             {
+              "key": "none",
+              "value": "—",
+              "type": "active"
+            },
+            {
               "key": "salon",
               "value": "Salon",
               "type": "active"

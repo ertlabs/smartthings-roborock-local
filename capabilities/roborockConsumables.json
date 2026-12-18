@@ -120,7 +120,8 @@
             "enum": [
               "mainBrush",
               "sideBrush",
-              "sensors"
+              "sensors",
+              "none"
             ]
           }
         }

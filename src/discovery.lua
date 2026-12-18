@@ -18,7 +18,7 @@ function M.handle_discovery(driver, _, should_continue)
         type = "LAN",
         device_network_id = "roborock-vacuum-" .. tostring(os.time()),
         label = "Roborock",
-        profile = "roborock-vacuum-v4",
+        profile = "roborock-vacuum-v5",
         manufacturer = "Roborock",
         model = "roborock.vacuum.a87",
         vendor_provided_label = "Roborock Qrevo MaxV",

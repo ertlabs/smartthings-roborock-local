@@ -37,6 +37,11 @@
           "name": "resetConsumable",
           "alternatives": [
             {
+              "key": "none",
+              "value": "—",
+              "type": "active"
+            },
+            {
               "key": "mainBrush",
               "value": "Main brush",
               "type": "active"

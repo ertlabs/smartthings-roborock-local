@@ -1,4 +1,4 @@
-name: roborock-vacuum-v4
+name: roborock-vacuum-v5
 components:
 - id: main
   capabilities:

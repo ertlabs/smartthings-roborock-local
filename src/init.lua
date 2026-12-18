@@ -14,8 +14,8 @@ local room_cap = capabilities["valleyresearch51028.roborockRoom"]
 -- Bump both of these together whenever profiles/*.yaml changes, and RENAME the
 -- profile: try_update_metadata matches on the name, and asked to move a device
 -- to the name it is already on the platform reports success and does nothing.
-local PROFILE_NAME = "roborock-vacuum-v4"
-local PROFILE_REV = 4
+local PROFILE_NAME = "roborock-vacuum-v5"
+local PROFILE_REV = 5
 
 --- Which segment of the vacuum's map each room is.
 ---
@@ -340,15 +340,22 @@ local RESET_FIELD = {
     sensors = { "sensor_dirty_time", "the sensors" },
 }
 
+--- "none" is a real command value here, and it has to be, because leaving one
+--- of these pages without choosing sends the attribute's current value back as
+--- a command: without it the platform rejects the call and the app shows a
+--- network error. It also means the value these attributes hold is a value the
+--- app can replay at any time, so they are left at "none" rather than
+--- remembering what was last chosen. Remembering would turn backing out of the
+--- page into a second reset -- and a reset cannot be undone.
 local function reset_handler(_, device, command)
     local part = (command.args or {}).part
+    if part == "none" then return end
     local target = RESET_FIELD[part]
     if not target then
         log.warn("not a part this driver knows: " .. tostring(part))
         return
     end
     reset_consumable(device, target[1], target[2])
-    device:emit_event(consumables.lastReset(part))
 end
 
 --- Both of these go out as set_clean_motor_mode, the one command the vacuum
@@ -391,17 +398,19 @@ end
 
 --- Cleaning one room. The vacuum takes a list of segment numbers, so this
 --- could send several at once; one at a time is what a routine can express.
+--- See the note on reset_handler: "none" means the page was left without a
+--- choice, and the room is not remembered afterwards, so that backing out of
+--- the page can never start a second clean.
 local function clean_room_handler(_, device, command)
     local wanted = (command.args or {}).room
+    if wanted == "none" then return end
     local segment = ROOM_SEGMENT[wanted]
     if not segment then
         log.warn("not a room this driver knows: " .. tostring(wanted))
         return
     end
-    if send(device, "app_segment_clean", { { segments = { segment } } },
-            "clean " .. tostring(wanted)) then
-        device:emit_event(room_cap.lastRoom(wanted))
-    end
+    send(device, "app_segment_clean", { { segments = { segment } } },
+         "clean " .. tostring(wanted))
 end
 
 local function refresh_handler(_, device)
