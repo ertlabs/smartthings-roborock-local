@@ -1,0 +1,77 @@
+{
+  "name": "Roborock Station",
+  "attributes": {
+    "station": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "value"
+        ]
+      }
+    },
+    "water": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "value"
+        ]
+      }
+    },
+    "lastStationAction": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "enum": [
+              "none",
+              "emptyDust",
+              "washMop",
+              "dry",
+              "stopDrying"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "value"
+        ]
+      }
+    }
+  },
+  "commands": {
+    "runStation": {
+      "name": "runStation",
+      "arguments": [
+        {
+          "name": "action",
+          "optional": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "none",
+              "emptyDust",
+              "washMop",
+              "dry",
+              "stopDrying"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

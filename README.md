@@ -8,6 +8,31 @@ Written against a **Roborock Qrevo MaxV** (`roborock.vacuum.a87`, firmware
 02.34.04). Any Roborock whose account data reports `pv: "1.0"` speaks the same
 protocol; see *Check your own device* below.
 
+## The dock
+
+Four things the dock can be told to do are offered on one row: empty the dust
+bin, wash the mop, start drying and stop drying. Emptying and washing finish on
+their own, so neither has a stop of its own; drying runs for hours, so that one
+does.
+
+| Action | Command |
+|---|---|
+| Empty the dust bin | `app_start_collect_dust` |
+| Wash the mop | `app_start_wash` |
+| Start drying | `app_set_dryer_status` `[{"status":1}]` |
+| Stop drying | `app_set_dryer_status` `[{"status":0}]` |
+
+Two rows above it only report. `Station` reads four flags in `get_status` in
+order -- `dock_error_status`, `dust_collection_status`, `wash_status` and
+`wash_phase`, `dry_status` -- because the vacuum does not report one dock state.
+`Water` reads `water_box_status` and `water_shortage_status`, which are the
+vacuum's own water box; the dock's clean and dirty tanks are not in the local
+protocol at all, so they are not claimed here.
+
+The vacuum accepts `[]`, `{}` and `null` alike for a command that takes no
+parameters, measured against `get_status`, so the empty table Lua sends is fine.
+
+
 ## What it gives you
 
 | Capability | What it does |

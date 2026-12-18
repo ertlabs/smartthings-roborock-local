@@ -1,0 +1,126 @@
+{
+  "dashboard": {
+    "states": [],
+    "actions": [],
+    "panelItems": []
+  },
+  "detailView": [
+    {
+      "label": "Station",
+      "displayType": "state",
+      "state": {
+        "label": "{{station.value}}"
+      }
+    },
+    {
+      "label": "Water",
+      "displayType": "state",
+      "state": {
+        "label": "{{water.value}}"
+      }
+    },
+    {
+      "label": "Run on the station",
+      "displayType": "list",
+      "list": {
+        "command": {
+          "name": "runStation",
+          "alternatives": [
+            {
+              "key": "none",
+              "value": "—",
+              "type": "active"
+            },
+            {
+              "key": "emptyDust",
+              "value": "Empty the dust bin",
+              "type": "active"
+            },
+            {
+              "key": "washMop",
+              "value": "Wash the mop",
+              "type": "active"
+            },
+            {
+              "key": "dry",
+              "value": "Start drying",
+              "type": "active"
+            },
+            {
+              "key": "stopDrying",
+              "value": "Stop drying",
+              "type": "active"
+            }
+          ],
+          "argumentType": "string"
+        },
+        "state": {
+          "value": "lastStationAction.value",
+          "valueType": "string",
+          "alternatives": [
+            {
+              "key": "none",
+              "value": "—",
+              "type": "active"
+            },
+            {
+              "key": "emptyDust",
+              "value": "Empty the dust bin",
+              "type": "active"
+            },
+            {
+              "key": "washMop",
+              "value": "Wash the mop",
+              "type": "active"
+            },
+            {
+              "key": "dry",
+              "value": "Start drying",
+              "type": "active"
+            },
+            {
+              "key": "stopDrying",
+              "value": "Stop drying",
+              "type": "active"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "automation": {
+    "conditions": [],
+    "actions": [
+      {
+        "label": "Run on the station",
+        "displayType": "list",
+        "list": {
+          "alternatives": [
+            {
+              "key": "emptyDust",
+              "value": "Empty the dust bin",
+              "type": "active"
+            },
+            {
+              "key": "washMop",
+              "value": "Wash the mop",
+              "type": "active"
+            },
+            {
+              "key": "dry",
+              "value": "Start drying",
+              "type": "active"
+            },
+            {
+              "key": "stopDrying",
+              "value": "Stop drying",
+              "type": "active"
+            }
+          ],
+          "command": "runStation",
+          "argumentType": "string"
+        }
+      }
+    ]
+  }
+}

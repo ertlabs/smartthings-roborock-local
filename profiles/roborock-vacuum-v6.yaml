@@ -1,4 +1,4 @@
-name: roborock-vacuum-v5
+name: roborock-vacuum-v6
 components:
 - id: main
   capabilities:
@@ -13,6 +13,8 @@ components:
   - id: valleyresearch51028.roborockSuction
     version: 1
   - id: valleyresearch51028.roborockRoom
+    version: 1
+  - id: valleyresearch51028.roborockStation
     version: 1
   - id: valleyresearch51028.roborockConsumables
     version: 1

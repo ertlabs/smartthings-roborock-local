@@ -10,12 +10,13 @@ local consumables = capabilities["valleyresearch51028.roborockConsumables"]
 local clean_mode_cap = capabilities["valleyresearch51028.roborockCleanMode"]
 local suction_cap = capabilities["valleyresearch51028.roborockSuction"]
 local room_cap = capabilities["valleyresearch51028.roborockRoom"]
+local station_cap = capabilities["valleyresearch51028.roborockStation"]
 
 -- Bump both of these together whenever profiles/*.yaml changes, and RENAME the
 -- profile: try_update_metadata matches on the name, and asked to move a device
 -- to the name it is already on the platform reports success and does nothing.
-local PROFILE_NAME = "roborock-vacuum-v5"
-local PROFILE_REV = 5
+local PROFILE_NAME = "roborock-vacuum-v6"
+local PROFILE_REV = 6
 
 --- Which segment of the vacuum's map each room is.
 ---
@@ -147,6 +148,31 @@ local function percent_left(used, total)
     return left
 end
 
+--- What the dock is busy with, in the order that matters: an error first,
+--- then whichever job is running. The vacuum reports these as separate flags
+--- rather than as one state, so they are read as flags. The text is plain
+--- rather than an enum because these two rows are only ever read, and an enum
+--- with no labels of its own would show its bare keys.
+local function station_text(status)
+    if (status.dock_error_status or 0) ~= 0 then
+        return "Error " .. tostring(status.dock_error_status)
+    end
+    if (status.dust_collection_status or 0) ~= 0 then return "Emptying the dust bin" end
+    if (status.wash_status or 0) ~= 0 or (status.wash_phase or 0) ~= 0 then
+        return "Washing the mop"
+    end
+    if (status.dry_status or 0) ~= 0 then return "Drying the mop" end
+    return "Idle"
+end
+
+--- This is the vacuum's own water box, not the dock's clean and dirty tanks:
+--- the vacuum does not report those over the local protocol.
+local function water_text(status)
+    if (status.water_box_status or 0) == 0 then return "Tank not fitted" end
+    if (status.water_shortage_status or 0) ~= 0 then return "Empty" end
+    return "OK"
+end
+
 local function emit_status(device, status)
     if type(status) ~= "table" then return end
 
@@ -169,6 +195,11 @@ local function emit_status(device, status)
             water_box_mode = status.water_box_mode,
             mop_mode = status.mop_mode,
         }, { persist = true })
+    end
+
+    if status.dock_type ~= nil then
+        device:emit_event(station_cap.station(station_text(status)))
+        device:emit_event(station_cap.water(water_text(status)))
     end
 
     if status.error_code ~= nil and status.error_code ~= 0 then
@@ -224,6 +255,7 @@ end
 local function seed_pickers(device)
     seed_picker(device, room_cap, "lastRoom", "none")
     seed_picker(device, consumables, "lastReset", "none")
+    seed_picker(device, station_cap, "lastStationAction", "none")
 end
 
 ---------------------------------------------------------------------------
@@ -413,6 +445,28 @@ local function clean_room_handler(_, device, command)
          "clean " .. tostring(wanted))
 end
 
+--- Emptying the dust bin and washing the mop finish on their own, so neither
+--- gets a stop. Drying runs for hours, so that one does.
+local STATION_COMMAND = {
+    emptyDust  = { "app_start_collect_dust", {}, "empty the dust bin" },
+    washMop    = { "app_start_wash", {}, "wash the mop" },
+    dry        = { "app_set_dryer_status", { { status = 1 } }, "start drying" },
+    stopDrying = { "app_set_dryer_status", { { status = 0 } }, "stop drying" },
+}
+
+--- See the note on reset_handler for why "none" is a command value here, and
+--- why the chosen action is not remembered afterwards.
+local function run_station_handler(_, device, command)
+    local wanted = (command.args or {}).action
+    if wanted == "none" then return end
+    local target = STATION_COMMAND[wanted]
+    if not target then
+        log.warn("not a station action this driver knows: " .. tostring(wanted))
+        return
+    end
+    send(device, target[1], target[2], target[3])
+end
+
 local function refresh_handler(_, device)
     poll(device)
 end
@@ -478,6 +532,9 @@ local driver = Driver("roborock-vacuum", {
         },
         [room_cap.ID] = {
             cleanRoom = clean_room_handler,
+        },
+        [station_cap.ID] = {
+            runStation = run_station_handler,
         },
         [capabilities.refresh.ID] = {
             [capabilities.refresh.commands.refresh.NAME] = refresh_handler,
