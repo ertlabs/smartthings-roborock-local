@@ -9,14 +9,23 @@
       "label": "Sensors",
       "displayType": "state",
       "state": {
-        "label": "{{sensorLife.value}} %"
+        "label": "{{sensorLife.value}}",
+        "unit": "sensorLife.unit"
       }
     },
     {
       "label": "Reset sensors",
-      "displayType": "pushButton",
-      "pushButton": {
-        "command": "resetSensors"
+      "displayType": "list",
+      "list": {
+        "command": {
+          "alternatives": [
+            {
+              "key": "resetSensors",
+              "value": "Reset sensors",
+              "type": "active"
+            }
+          ]
+        }
       }
     }
   ],

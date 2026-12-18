@@ -9,14 +9,23 @@
       "label": "Main brush",
       "displayType": "state",
       "state": {
-        "label": "{{mainBrushLife.value}} %"
+        "label": "{{mainBrushLife.value}}",
+        "unit": "mainBrushLife.unit"
       }
     },
     {
       "label": "Reset main brush",
-      "displayType": "pushButton",
-      "pushButton": {
-        "command": "resetMainBrush"
+      "displayType": "list",
+      "list": {
+        "command": {
+          "alternatives": [
+            {
+              "key": "resetMainBrush",
+              "value": "Reset main brush",
+              "type": "active"
+            }
+          ]
+        }
       }
     }
   ],

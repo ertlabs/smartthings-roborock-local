@@ -9,14 +9,23 @@
       "label": "Side brush",
       "displayType": "state",
       "state": {
-        "label": "{{sideBrushLife.value}} %"
+        "label": "{{sideBrushLife.value}}",
+        "unit": "sideBrushLife.unit"
       }
     },
     {
       "label": "Reset side brush",
-      "displayType": "pushButton",
-      "pushButton": {
-        "command": "resetSideBrush"
+      "displayType": "list",
+      "list": {
+        "command": {
+          "alternatives": [
+            {
+              "key": "resetSideBrush",
+              "value": "Reset side brush",
+              "type": "active"
+            }
+          ]
+        }
       }
     }
   ],
